@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Infografía SARSA</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800;900&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    font-family:'Inter',system-ui,sans-serif;
+    background:#0f0f1a;
+    color:#e0e0e0;
+    line-height:1.6;
+    padding:40px 20px
+  }
+  .container{max-width:1200px;margin:0 auto}
+
+  /* HEADER */
+  .header{
+    text-align:center;
+    padding:60px 40px;
+    background:linear-gradient(135deg,#1a1a2e 0%,#16213e 50%,#0f3460 100%);
+    border-radius:32px;
+    margin-bottom:40px;
+    position:relative;
+    overflow:hidden
+  }
+  .header::before{
+    content:'';
+    position:absolute;
+    top:-50%;left:-50%;
+    width:200%;height:200%;
+    background:radial-gradient(circle at 70% 30%,rgba(79,172,254,.08) 0%,transparent 50%),
+               radial-gradient(circle at 30% 70%,rgba(0,242,195,.06) 0%,transparent 50%);
+    pointer-events:none
+  }
+  .header .badge{
+    display:inline-block;
+    background:rgba(79,172,254,.15);
+    color:#4facfe;
+    padding:8px 20px;
+    border-radius:100px;
+    font-size:14px;
+    font-weight:600;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    margin-bottom:20px;
+    border:1px solid rgba(79,172,254,.2)
+  }
+  .header h1{
+    font-size:72px;
+    font-weight:900;
+    background:linear-gradient(135deg,#4facfe 0%,#00f2c3 100%);
+    -webkit-background-clip:text;
+    -webkit-text-fill-color:transparent;
+    background-clip:text;
+    margin-bottom:12px;
+    letter-spacing:-2px;
+    position:relative
+  }
+  .header .subtitle{
+    font-size:22px;
+    color:rgba(255,255,255,.6);
+    font-weight:300;
+    max-width:600px;
+    margin:0 auto
+  }
+  .header .meta{
+    display:flex;
+    justify-content:center;
+    gap:40px;
+    margin-top:28px;
+    flex-wrap:wrap
+  }
+  .header .meta span{
+    color:rgba(255,255,255,.5);
+    font-size:14px;
+    font-weight:400
+  }
+  .header .meta strong{
+    color:rgba(255,255,255,.85);
+    font-weight:600
+  }
+
+  /* GRID */
+  .grid{display:grid;gap:24px;margin-bottom:40px}
+  .grid-2{grid-template-columns:1fr 1fr}
+  .grid-3{grid-template-columns:1fr 1fr 1fr}
+  .grid-4{grid-template-columns:1fr 1fr 1fr 1fr}
+  @media(max-width:900px){
+    .grid-2,.grid-3,.grid-4{grid-template-columns:1fr}
+    .header h1{font-size:44px}
+  }
+
+  /* CARDS */
+  .card{
+    background:linear-gradient(145deg,#1a1a2e,#16163a);
+    border-radius:20px;
+    padding:28px;
+    border:1px solid rgba(255,255,255,.06);
+    transition:transform .2s,border-color .2s;
+    position:relative;
+    overflow:hidden
+  }
+  .card:hover{transform:translateY(-2px);border-color:rgba(79,172,254,.2)}
+  .card .emoji{
+    font-size:32px;
+    margin-bottom:12px;
+    display:block
+  }
+  .card h3{
+    font-size:18px;
+    font-weight:700;
+    color:#fff;
+    margin-bottom:10px
+  }
+  .card p,.card li{
+    font-size:14px;
+    color:rgba(255,255,255,.65);
+    line-height:1.7
+  }
+  .card ul{list-style:none;padding:0}
+  .card ul li{padding:4px 0;padding-left:18px;position:relative}
+  .card ul li::before{content:'\25B8';position:absolute;left:0;color:#4facfe;font-weight:700}
+
+  /* ACCENT CARDS */
+  .card.accent-blue{border-left:3px solid #4facfe}
+  .card.accent-green{border-left:3px solid #00f2c3}
+  .card.accent-purple{border-left:3px solid #a78bfa}
+  .card.accent-orange{border-left:3px solid #fb923c}
+  .card.accent-pink{border-left:3px solid #f472b6}
+  .card.accent-yellow{border-left:3px solid #facc15}
+  .card.accent-red{border-left:3px solid #f87171}
+  .card.accent-teal{border-left:3px solid #2dd4bf}
+
+  /* FULL WIDTH */
+  .card.full{grid-column:1/-1}
+
+  /* ECUACIÓN */
+  .equation-box{
+    background:rgba(79,172,254,.08);
+    border:1px solid rgba(79,172,254,.2);
+    border-radius:16px;
+    padding:24px 28px;
+    text-align:center;
+    margin:16px 0 0
+  }
+  .equation-box .eq{
+    font-size:22px;
+    color:#fff;
+    font-weight:600;
+    font-family:'Courier New',monospace;
+    letter-spacing:.5px
+  }
+  .equation-box .eq .hl{color:#4facfe}
+  .equation-box .eq .hl2{color:#00f2c3}
+  .equation-box .eq .hl3{color:#a78bfa}
+  .equation-box .vars{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:12px 24px;
+    margin-top:16px;
+    font-size:13px;
+    color:rgba(255,255,255,.5)
+  }
+  .equation-box .vars span{color:rgba(255,255,255,.75)}
+
+  /* COMPARISON TABLE */
+  .comparison{
+    display:grid;
+    grid-template-columns:1fr 1fr 1fr;
+    gap:0;
+    border-radius:16px;
+    overflow:hidden;
+    margin-top:14px;
+    font-size:13px
+  }
+  .comparison .cell{
+    padding:10px 14px;
+    border-bottom:1px solid rgba(255,255,255,.06)
+  }
+  .comparison .cell.header{
+    font-weight:700;
+    color:#fff;
+    background:rgba(79,172,254,.12);
+    border-bottom:2px solid rgba(79,172,254,.2)
+  }
+  .comparison .cell:not(.header){color:rgba(255,255,255,.65)}
+  .comparison .cell:last-child{border-bottom:none}
+  @media(max-width:900px){
+    .comparison{font-size:12px}
+    .comparison .cell{padding:8px 10px}
+  }
+
+  /* FASE TIMELINE */
+  .timeline{
+    display:flex;
+    gap:0;
+    margin-top:16px;
+    border-radius:12px;
+    overflow:hidden
+  }
+  .timeline .phase{
+    flex:1;
+    padding:16px;
+    text-align:center;
+    font-size:13px
+  }
+  .timeline .phase:nth-child(1){background:rgba(251,146,60,.15);color:#fb923c}
+  .timeline .phase:nth-child(2){background:rgba(79,172,254,.15);color:#4facfe}
+  .timeline .phase:nth-child(3){background:rgba(0,242,195,.15);color:#00f2c3}
+  .timeline .phase strong{display:block;font-size:15px;margin-bottom:4px}
+
+  /* METERS */
+  .meter{display:flex;align-items:center;gap:12px;margin:6px 0}
+  .meter .label{font-size:13px;color:rgba(255,255,255,.6);width:130px;flex-shrink:0}
+  .meter .bar{flex:1;height:8px;background:rgba(255,255,255,.06);border-radius:100px;overflow:hidden}
+  .meter .bar .fill{height:100%;border-radius:100px;transition:width .6s}
+  .meter .bar .fill.green{background:linear-gradient(90deg,#00f2c3,#4facfe)}
+  .meter .bar .fill.blue{background:linear-gradient(90deg,#4facfe,#a78bfa)}
+  .meter .bar .fill.orange{background:linear-gradient(90deg,#fb923c,#f472b6)}
+  .meter .bar .fill.purple{background:linear-gradient(90deg,#a78bfa,#4facfe)}
+  .meter .bar .fill.red{background:linear-gradient(90deg,#f87171,#fb923c)}
+
+  /* TAG */
+  .tag{
+    display:inline-block;
+    padding:3px 12px;
+    border-radius:100px;
+    font-size:11px;
+    font-weight:600;
+    letter-spacing:.3px;
+    text-transform:uppercase;
+    margin:2px
+  }
+  .tag.on-policy{background:rgba(79,172,254,.15);color:#4facfe;border:1px solid rgba(79,172,254,.2)}
+  .tag.value{background:rgba(0,242,195,.15);color:#00f2c3;border:1px solid rgba(0,242,195,.2)}
+  .tag.tabular{background:rgba(167,139,250,.15);color:#a78bfa;border:1px solid rgba(167,139,250,.2)}
+
+  /* FOOTER */
+  .footer{
+    text-align:center;
+    padding:30px;
+    color:rgba(255,255,255,.3);
+    font-size:13px
+  }
+
+  /* CODE */
+  .code-block{
+    background:rgba(0,0,0,.3);
+    border-radius:12px;
+    padding:16px 18px;
+    font-family:'Courier New',monospace;
+    font-size:13px;
+    line-height:1.7;
+    color:#a8d8ea;
+    overflow-x:auto;
+    margin-top:12px;
+    border:1px solid rgba(255,255,255,.05)
+  }
+  .code-block .cmt{color:rgba(255,255,255,.3)}
+  .code-block .kw{color:#c792ea}
+  .code-block .fn{color:#82aaff}
+  .code-block .str{color:#c3e88d}
+  .code-block .num{color:#f78c6c}
+  .code-block .op{color:#89ddff}
+
+  .highlight-row{background:linear-gradient(90deg,rgba(79,172,254,.08),transparent)}
+
+  p strong{color:rgba(255,255,255,.85)}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="badge">Algoritmo de Aprendizaje por Refuerzo</div>
+    <h1>SARSA</h1>
+    <p class="subtitle">State-Action-Reward-State-Action &mdash; Algoritmo <strong>On-Policy</strong> basado en valor para decisiones secuenciales</p>
+    <div class="meta">
+      <span>Tipo: <strong>On-Policy · Basado en Valor</strong></span>
+      <span>Modelo: <strong>Tabular (Q-Table)</strong></span>
+      <span>Entorno Demo: <strong>MountainCar-v0</strong></span>
+    </div>
+  </header>
+
+  <!-- QUICK STATS -->
+  <div class="grid grid-4">
+    <div class="card accent-blue">
+      <span class="emoji">&#x1F9E0;</span>
+      <h3>Categoría</h3>
+      <p>Modelos Tabulares y<br>Basados en Valor</p>
+    </div>
+    <div class="card accent-green">
+      <span class="emoji">&#x1F504;</span>
+      <h3>Política</h3>
+      <p><strong>ON-POLICY</strong> &mdash; aprende de la acción que realmente ejecuta</p>
+    </div>
+    <div class="card accent-purple">
+      <span class="emoji">&#x1F4CA;</span>
+      <h3>Ecuación Clave</h3>
+      <p>Q(s,a) &larr; Q(s,a) + &alpha;[r + &gamma;Q(s',a') &minus; Q(s,a)]</p>
+    </div>
+    <div class="card accent-orange">
+      <span class="emoji">&#x26A1;</span>
+      <h3>Exploración</h3>
+      <p>&epsilon;-Greedy con decaimiento exponencial (&epsilon;: 1.0 &rarr; 0.01)</p>
+    </div>
+  </div>
+
+  <!-- MDP + ECUACIÓN -->
+  <div class="grid grid-2">
+    <!-- MDP -->
+    <div class="card accent-teal">
+      <span class="emoji">&#x1F3E0;</span>
+      <h3>Definición del Entorno (MDP)</h3>
+      <p>SARSA modela el problema como un <strong>Proceso de Decisión de Markov</strong> con 5 componentes:</p>
+      <ul style="margin-top:12px">
+        <li><strong>S</strong> — Estados: vector continuo discretizado (posición, velocidad)</li>
+        <li><strong>A</strong> — Acciones discretas: izquierda (0), sin empuje (1), derecha (2)</li>
+        <li><strong>P</strong> — Probabilidades de transición del entorno</li>
+        <li><strong>R</strong> — Recompensa: &minus;1 por paso; +0 al alcanzar la cima</li>
+        <li><strong>&gamma;</strong> — Factor de descuento (típicamente 0.99)</li>
+      </ul>
+      <div style="margin-top:14px;padding:12px 16px;background:rgba(45,212,191,.08);border-radius:10px;font-size:13px;color:rgba(255,255,255,.6)">
+        MountainCar-v0: estado = (posición &#x2208; [&minus;1.2, 0.6], velocidad &#x2208; [&minus;0.07, 0.07])<br>
+        Discretización: grilla 20&times;20 = <strong>400 estados</strong> para la Q-Table
+      </div>
+    </div>
+
+    <!-- ECUACIÓN -->
+    <div class="card accent-blue">
+      <span class="emoji">&#x1F4D6;</span>
+      <h3>Ecuación de Actualización SARSA</h3>
+      <p style="margin-bottom:16px;font-size:14px;color:rgba(255,255,255,.5)">La diferencia fundamental con Q-Learning está en <strong>a'</strong>:</p>
+      <div class="equation-box">
+        <div class="eq">
+          Q(s,a) &larr; Q(s,a) + <span class="hl">&alpha;</span> &middot; [ r + <span class="hl2">&gamma;</span> &middot; Q(s',<span class="hl3">a'</span>) &minus; Q(s,a) ]
+        </div>
+        <div class="vars">
+          <span>s = estado actual</span>
+          <span>a = acción real tomada</span>
+          <span>r = recompensa recibida</span>
+          <span>s' = estado siguiente</span>
+          <span><span class="hl3">a'</span> = acción real siguiente (e-greedy)</span>
+          <span><span class="hl">&alpha;</span> = learning rate (0.1)</span>
+          <span><span class="hl2">&gamma;</span> = discount factor (0.99)</span>
+        </div>
+      </div>
+      <div style="margin-top:14px;padding:12px 16px;background:rgba(79,172,254,.08);border-radius:10px;font-size:13px;color:rgba(255,255,255,.6)">
+        <strong>&#x1F511; Clave On-Policy:</strong> SARSA usa <strong>a' real</strong> (puede ser exploración aleatoria).<br>
+        Q-Learning usa <strong>max Q(s',a')</strong> (siempre la óptima teórica).
+      </div>
+    </div>
+  </div>
+
+  <!-- SARSA vs Q-LEARNING -->
+  <div class="card full accent-purple">
+    <span class="emoji">&#x2694;&#xFE0F;</span>
+    <h3>SARSA vs Q-Learning: Comparativa Técnica</h3>
+    <div class="comparison">
+      <div class="cell header">Aspecto</div>
+      <div class="cell header">SARSA (On-Policy)</div>
+      <div class="cell header">Q-Learning (Off-Policy)</div>
+
+      <div class="cell">Actualización</div>
+      <div class="cell">Usa Q(s',a') con <strong>a' real</strong> elegida por &epsilon;-greedy</div>
+      <div class="cell">Usa <strong>max Q(s',a')</strong> — siempre el máximo</div>
+
+      <div class="cell">Exploración</div>
+      <div class="cell">Penaliza acciones exploratorias en la actualización</div>
+      <div class="cell">Las acciones exploratorias no afectan Q</div>
+
+      <div class="cell">Comportamiento</div>
+      <div class="cell"><strong>Más conservador / cauteloso</strong> &#x1F642;</div>
+      <div class="cell"><strong>Más agresivo / arriesgado</strong> &#x1F480;</div>
+
+      <div class="cell">Convergencia</div>
+      <div class="cell">Converge a política segura (respeta exploración)</div>
+      <div class="cell">Converge a política óptima teórica</div>
+
+      <div class="cell">Mejor para</div>
+      <div class="cell">Robótica física, penalizaciones altas, <strong>seguridad</strong></div>
+      <div class="cell">Videojuegos, simulaciones sin consecuencias reales</div>
+    </div>
+  </div>
+
+  <!-- DILEMA EXPLORACIÓN -->
+  <div class="grid grid-2">
+    <div class="card accent-orange">
+      <span class="emoji">&#x1F9F0;</span>
+      <h3>El Dilema: Exploración vs Explotación</h3>
+      <p>SARSA lo gestiona con la estrategia <strong>&epsilon;-Greedy</strong>:</p>
+      <ul style="margin-top:12px">
+        <li><strong style="color:#4facfe">(1 &minus; &epsilon;) EXPLOTACIÓN:</strong> a = argmax Q(s,a) — la mejor conocida</li>
+        <li><strong style="color:#fb923c">&epsilon; EXPLORACIÓN:</strong> acción aleatoria — descubrir nuevas rutas</li>
+      </ul>
+      <div class="meter" style="margin-top:16px">
+        <span class="label">Inicio (&epsilon;=1.0)</span>
+        <div class="bar"><div class="fill orange" style="width:100%"></div></div>
+        <span style="font-size:13px;color:#fb923c">100%</span>
+      </div>
+      <div class="meter">
+        <span class="label">Intermedio (&epsilon;~0.3)</span>
+        <div class="bar"><div class="fill blue" style="width:30%"></div></div>
+        <span style="font-size:13px;color:#4facfe">~30%</span>
+      </div>
+      <div class="meter">
+        <span class="label">Final (&epsilon;=0.01)</span>
+        <div class="bar"><div class="fill green" style="width:1%"></div></div>
+        <span style="font-size:13px;color:#00f2c3">1%</span>
+      </div>
+    </div>
+
+    <!-- DECAIMIENTO -->
+    <div class="card accent-green">
+      <span class="emoji">&#x1F4C9;</span>
+      <h3>Decaimiento de &epsilon; (Epsilon Decay)</h3>
+      <div class="code-block">
+<span class="cmt"># Parámetros típicos</span>
+<span class="kw">epsilon</span>       = <span class="num">1.0</span>     <span class="cmt"># 100% exploración al inicio</span>
+<span class="kw">epsilon_min</span>   = <span class="num">0.01</span>    <span class="cmt"># exploración mínima 1%</span>
+<span class="kw">epsilon_decay</span> = <span class="num">0.995</span>   <span class="cmt"># factor por episodio</span>
+
+<span class="cmt"># Actualización al final de cada episodio:</span>
+<span class="kw">epsilon</span> = <span class="fn">max</span>(epsilon_min, epsilon * epsilon_decay)
+      </div>
+      <div class="timeline">
+        <div class="phase">
+          <strong>Fase 1</strong>
+          Exploración Pura<br>Episodios 0&ndash;80
+        </div>
+        <div class="phase">
+          <strong>Fase 2</strong>
+          Aprendizaje Activo<br>Episodios 80&ndash;350
+        </div>
+        <div class="phase">
+          <strong>Fase 3</strong>
+          Política Convergida<br>Episodios 350&ndash;500
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CÓDIGO -->
+  <div class="card full accent-pink">
+    <span class="emoji">&#x1F4BB;</span>
+    <h3>Implementación SARSA Tabular — MountainCar-v0</h3>
+    <div class="code-block">
+<span class="cmt"># � Bucle principal SARSA</span>
+<span class="kw">for</span> ep <span class="kw">in</span> <span class="fn">range</span>(EPISODES):
+    obs, _ = env.<span class="fn">reset</span>()
+    s  = <span class="fn">discretize</span>(obs)
+    a  = <span class="fn">epsilon_greedy</span>(s, EPSILON)   <span class="cmt"># primera acción</span>
+    total_r = <span class="num">0</span>
+    <span class="kw">while True</span>:
+        obs2, r, done, trunc, _ = env.<span class="fn">step</span>(a)
+        s2 = <span class="fn">discretize</span>(obs2)
+        a2 = <span class="fn">epsilon_greedy</span>(s2, EPSILON)  <span class="cmt"># SIGUIENTE acción (e-greedy)</span>
+
+        <span class="cmt"># � Actualización SARSA (On-Policy)</span>
+        td_target = r + GAMMA * Q[s2][a2]          <span class="cmt"># usa a2 REAL</span>
+        td_error  = td_target - Q[s][a]
+        Q[s][a]  += ALPHA * td_error
+
+        s, a = s2, a2                               <span class="cmt"># avanzar (s,a) -> (s',a')</span>
+        total_r += r
+        <span class="kw">if</span> done <span class="kw">or</span> trunc: <span class="kw">break</span>
+    EPSILON = <span class="fn">max</span>(EPSILON_MIN, EPSILON * EPSILON_DECAY)
+    </div>
+    <div style="margin-top:14px;padding:14px 18px;background:rgba(244,114,182,.08);border-radius:10px;font-size:13px;color:rgba(255,255,255,.6)">
+      <strong>&#x1F4A1; Diferencia clave con Q-Learning:</strong> En SARSA, <strong>a2</strong> se elige con &epsilon;-greedy <em>antes</em> de actualizar. En Q-Learning se usaría <code>np.max(Q[s2])</code> ignorando la exploración.
+    </div>
+  </div>
+
+  <!-- ANÁLISIS CONVERGENCIA -->
+  <div class="card full accent-red">
+    <span class="emoji">&#x1F4C8;</span>
+    <h3>Análisis de Convergencia (500 episodios)</h3>
+    <div class="grid-4" style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:16px">
+      <div style="background:rgba(0,242,195,.08);border-radius:12px;padding:16px;text-align:center">
+        <div style="font-size:28px;font-weight:800;color:#00f2c3">&check;</div>
+        <div style="font-size:13px;color:rgba(255,255,255,.6);margin-top:4px">Convergencia Exitosa</div>
+      </div>
+      <div style="background:rgba(79,172,254,.08);border-radius:12px;padding:16px;text-align:center">
+        <div style="font-size:28px;font-weight:800;color:#4facfe">&minus;85</div>
+        <div style="font-size:13px;color:rgba(255,255,255,.6);margin-top:4px">Reward final (prom. últimos 50 ep.)</div>
+      </div>
+      <div style="background:rgba(167,139,250,.08);border-radius:12px;padding:16px;text-align:center">
+        <div style="font-size:28px;font-weight:800;color:#a78bfa">400</div>
+        <div style="font-size:13px;color:rgba(255,255,255,.6);margin-top:4px">Estados discretizados (20&times;20)</div>
+      </div>
+      <div style="background:rgba(251,146,60,.08);border-radius:12px;padding:16px;text-align:center">
+        <div style="font-size:28px;font-weight:800;color:#fb923c">0.995</div>
+        <div style="font-size:13px;color:rgba(255,255,255,.6);margin-top:4px">Epsilon decay</div>
+      </div>
+    </div>
+    <div style="margin-top:18px">
+      <p style="font-size:14px;color:rgba(255,255,255,.6)"><strong>Fase 1</strong> (eps 0&ndash;80, &epsilon;~1.0): Reward &minus;200 a &minus;150 — exploración casi aleatoria.</p>
+      <p style="font-size:14px;color:rgba(255,255,255,.6)"><strong>Fase 2</strong> (eps 80&ndash;350, &epsilon; 1.0&rarr;0.08): Media móvil asciende de &minus;180 a &minus;90 — aprendizaje activo del momentum.</p>
+      <p style="font-size:14px;color:rgba(255,255,255,.6)"><strong>Fase 3</strong> (eps 350&ndash;500, &epsilon;~0.01): Media se estabiliza en &minus;90 a &minus;80 — política convergida con baja varianza.</p>
+    </div>
+    <div style="margin-top:14px;padding:12px 16px;background:rgba(248,113,113,.08);border-radius:10px;font-size:13px;color:rgba(255,255,255,.6)">
+      <strong>&#x26A0; Limitación:</strong> SARSA On-Policy aprende una política ligeramente subóptima vs Q-Learning a cambio de <strong>mayor seguridad</strong> durante el entrenamiento. &alpha; &gt; 0.5 genera inestabilidad.
+    </div>
+  </div>
+
+  <!-- CASOS DE USO + EXTENSIONES -->
+  <div class="grid grid-2">
+    <div class="card accent-yellow">
+      <span class="emoji">&#x1F3ED;</span>
+      <h3>Casos de Uso Industriales</h3>
+      <p style="margin-bottom:12px">SARSA es preferido cuando los errores de entrenamiento tienen consecuencias reales:</p>
+      <ul>
+        <li><strong>Robótica móvil</strong> &mdash; navegación sin dañar sensores</li>
+        <li><strong>Control de inventarios</strong> &mdash; evitar sobrestock con costos reales</li>
+        <li><strong>Sistemas de recomendación</strong> &mdash; no arriesgar experiencia de usuario</li>
+        <li><strong>Control de procesos industriales</strong> &mdash; evitar configuraciones peligrosas</li>
+      </ul>
+    </div>
+    <div class="card accent-blue">
+      <span class="emoji">&#x1F680;</span>
+      <h3>Extensiones de SARSA</h3>
+      <ul>
+        <li><strong>SARSA(&lambda;)</strong> — con elegibility traces para propagar recompensas más eficientemente</li>
+        <li><strong>Deep SARSA</strong> — usa redes neuronales en lugar de Q-Table para espacios continuos</li>
+        <li><strong>Expected SARSA</strong> — usa el valor esperado sobre todas las acciones en s' en lugar de una muestra</li>
+      </ul>
+      <div style="margin-top:16px;display:flex;gap:6px;flex-wrap:wrap">
+        <span class="tag on-policy">ON-POLICY</span>
+        <span class="tag value">Basado en Valor</span>
+        <span class="tag tabular">Tabular</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- FICHA RÁPIDA -->
+  <div class="card full" style="background:linear-gradient(135deg,#1a1a2e,#0f3460);border-color:rgba(79,172,254,.2)">
+    <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px">
+      <span class="emoji">&#x1F4CB;</span>
+      <h3 style="margin:0;font-size:22px">Ficha de Referencia Rápida — SARSA</h3>
+    </div>
+    <div class="grid-4" style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px">
+      <div>
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:rgba(255,255,255,.3);margin-bottom:4px">Política</div>
+        <div style="font-size:16px;font-weight:700;color:#4facfe">ON-POLICY</div>
+        <div style="font-size:12px;color:rgba(255,255,255,.5)">Aprende evaluando la política que ejecuta</div>
+      </div>
+      <div>
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:rgba(255,255,255,.3);margin-bottom:4px">Tipo</div>
+        <div style="font-size:16px;font-weight:700;color:#00f2c3">Basado en VALOR</div>
+        <div style="font-size:12px;color:rgba(255,255,255,.5)">Q-Table con Q(s,a) para todo par</div>
+      </div>
+      <div>
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:rgba(255,255,255,.3);margin-bottom:4px">Exploración</div>
+        <div style="font-size:16px;font-weight:700;color:#a78bfa">&epsilon;-Greedy</div>
+        <div style="font-size:12px;color:rgba(255,255,255,.5)">Decaimiento exponencial de &epsilon;</div>
+      </div>
+      <div>
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:rgba(255,255,255,.3);margin-bottom:4px">Comportamiento</div>
+        <div style="font-size:16px;font-weight:700;color:#2dd4bf">Cauteloso y seguro</div>
+        <div style="font-size:12px;color:rgba(255,255,255,.5)">Evita errores costosos de exploración</div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    Curso: Inteligencia Artificial &nbsp;|&nbsp; Escuela Profesional de Ingeniería de Sistemas<br>
+    Entorno: MountainCar-v0 (Gymnasium) &nbsp;|&nbsp; 500 episodios &nbsp;|&nbsp; &alpha;=0.1 &nbsp;|&nbsp; &gamma;=0.99
+  </footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laboratorio DDPG: Deep Deterministic Policy Gradient</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+                    colors: {
+                        brand: {
+                            dark: '#050B14',
+                            card: '#0F172A',
+                            border: '#1E293B',
+                            primary: '#3B82F6',
+                            secondary: '#8B5CF6',
+                            accent: '#10B981',
+                            alert: '#EF4444',
+                            warning: '#F59E0B',
+                            text: '#F8FAFC',
+                            muted: '#94A3B8'
+                        }
+                    },
+                    boxShadow: {
+                        'glow-primary': '0 0 25px rgba(59, 130, 246, 0.4)',
+                        'glow-secondary': '0 0 25px rgba(139, 92, 246, 0.4)',
+                        'glow-alert': '0 0 25px rgba(239, 68, 68, 0.4)',
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body {
+            background-color: #050B14;
+            color: #F8FAFC;
+            background-image: 
+                linear-gradient(to right, rgba(30, 41, 59, 0.3) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(30, 41, 59, 0.3) 1px, transparent 1px);
+            background-size: 40px 40px;
+            background-attachment: fixed;
+        }
+        
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 1.5rem;
+        }
+
+        .text-gradient {
+            background: linear-gradient(135deg, #60A5FA, #C084FC);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #050B14; }
+        ::-webkit-scrollbar-thumb { background: #3B82F6; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #2563EB; }
+
+        canvas { image-rendering: -moz-crisp-edges; image-rendering: -webkit-optimize-contrast; image-rendering: crisp-edges; image-rendering: pixelated; }
+        
+        .math-text { font-family: 'Cambria Math', 'Times New Roman', serif; font-style: italic; }
+    </style>
+</head>
+<body class="min-h-screen font-sans antialiased selection:bg-brand-primary selection:text-white pb-16">
+
+    <!-- Encabezado -->
+    <header class="max-w-7xl mx-auto px-6 pt-16 pb-12 text-center">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-brand-primary/10 border border-brand-primary/30 text-brand-primary text-xs font-bold uppercase tracking-wider mb-6 shadow-glow-primary">
+            <span class="w-2 h-2 rounded-full bg-brand-primary animate-pulse"></span>
+            Algoritmo de Estado del Arte (SOTA)
+        </div>
+        <h1 class="text-5xl md:text-7xl font-extrabold tracking-tight mb-6">
+            Desmitificando <span class="text-gradient">DDPG</span>
+        </h1>
+        <p class="text-xl text-brand-muted max-w-4xl mx-auto font-light leading-relaxed">
+            <b>Deep Deterministic Policy Gradient</b> es la respuesta moderna al control de sistemas físicos. Combina el poder de las redes neuronales profundas con los métodos de gradiente de política para resolver espacios de acciones continuas y de alta dimensión.
+        </p>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-6 space-y-12">
+
+        <!-- Sección 1: El Problema -->
+        <section class="glass-panel p-8 md:p-10 border-l-4 border-brand-secondary">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
+                <div>
+                    <h2 class="text-3xl font-bold mb-4">¿Por qué no usar simplemente DQN?</h2>
+                    <p class="text-brand-muted leading-relaxed mb-4">
+                        Modelos fundacionales como DQN (Deep Q-Networks) son increíbles jugando Atari porque las acciones son <b>discretas</b> (Arriba, Abajo, Saltar). El agente evalúa cada opción y elige la mejor.
+                    </p>
+                    <p class="text-brand-muted leading-relaxed">
+                        Pero en el mundo real (como controlar el volante de un coche autónomo o los motores de un brazo robótico), las acciones son <b>continuas</b> (ej. girar el volante 15.34 grados, aplicar 2.1 Newtons de fuerza). DQN no puede calcular el valor de <i>infinitas</i> opciones posibles de volante. Aquí es donde DDPG brilla: no evalúa opciones, <b>dicta directamente el valor continuo exacto</b>.
+                    </p>
+                </div>
+                <div class="bg-brand-dark/50 rounded-2xl p-6 border border-brand-border/50">
+                    <div class="flex justify-between items-center mb-6">
+                        <div class="text-center w-1/2 border-r border-brand-border">
+                            <span class="block text-brand-secondary font-bold text-lg">DQN</span>
+                            <span class="block text-brand-muted text-sm mt-1">Acciones Discretas</span>
+                            <div class="mt-4 flex gap-2 justify-center">
+                                <span class="px-2 py-1 bg-brand-card rounded text-xs">Izquierda</span>
+                                <span class="px-2 py-1 bg-brand-primary/20 text-brand-primary border border-brand-primary/50 rounded text-xs">Derecha</span>
+                            </div>
+                        </div>
+                        <div class="text-center w-1/2">
+                            <span class="block text-brand-primary font-bold text-lg">DDPG</span>
+                            <span class="block text-brand-muted text-sm mt-1">Acciones Continuas</span>
+                            <div class="mt-4 px-4">
+                                <div class="w-full bg-brand-card h-2 rounded-full relative">
+                                    <div class="absolute left-0 top-0 h-full bg-gradient-to-r from-brand-secondary to-brand-primary rounded-full" style="width: 73%;"></div>
+                                    <div class="absolute -top-3 right-6 text-xs font-mono text-white bg-black px-1 rounded">73.5%</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sección 2: Laboratorio Interactivo -->
+        <section class="glass-panel p-6 md:p-8 relative overflow-hidden">
+            <!-- Efectos de fondo -->
+            <div class="absolute top-0 right-0 w-[500px] h-[500px] bg-brand-primary/5 rounded-full blur-[100px] pointer-events-none"></div>
+
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 gap-4 border-b border-brand-border pb-4 relative z-10">
+                <div>
+                    <h2 class="text-3xl font-bold flex items-center gap-3">
+                        <svg class="w-8 h-8 text-brand-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
+                        Simulador de Entrenamiento DDPG
+                    </h2>
+                    <p class="text-brand-muted mt-2 max-w-2xl">
+                        <b>Entorno: Péndulo Invertido (OpenAI Gym).</b> El agente debe aprender a aplicar un <span class="text-brand-primary">Torque (Fuerza Continua [-2.0, 2.0])</span> en la base para levantar la masa y mantenerla en equilibrio perfecto en la parte superior desafiando la gravedad.
+                    </p>
+                </div>
+                
+                <!-- Botones de Prueba -->
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="runTest('optimal')" id="btn-optimal" class="px-4 py-2.5 rounded-lg bg-brand-primary text-white text-sm font-semibold transition-all shadow-glow-primary">
+                        1. Entrenamiento Ideal
+                    </button>
+                    <button onclick="runTest('nonoise')" id="btn-nonoise" class="px-4 py-2.5 rounded-lg bg-brand-card border border-brand-border text-brand-muted hover:text-white transition-all">
+                        2. Falla: Sin Exploración
+                    </button>
+                    <button onclick="runTest('catastrophic')" id="btn-catastrophic" class="px-4 py-2.5 rounded-lg bg-brand-card border border-brand-border text-brand-muted hover:text-white transition-all">
+                        3. Falla: Colapso de Red
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch relative z-10">
+                
+                <!-- Simulación Física -->
+                <div class="lg:col-span-5 relative bg-brand-dark rounded-xl border border-brand-border overflow-hidden flex flex-col items-center justify-center min-h-[350px] shadow-inner">
+                    <div class="absolute top-4 left-4 flex gap-2">
+                        <span class="text-xs font-mono font-bold text-white bg-black/60 px-2 py-1 rounded shadow">Render Físico</span>
+                        <span id="badge-status" class="text-xs font-mono font-bold text-brand-accent bg-brand-accent/20 px-2 py-1 rounded shadow">ESTADO: EXPLORANDO</span>
+                    </div>
+                    
+                    <canvas id="pendulumCanvas" width="350" height="250" class="mt-4"></canvas>
+                    
+                    <!-- Panel HUD Numérico -->
+                    <div class="absolute bottom-0 w-full bg-gradient-to-t from-black to-black/40 p-4 pt-8 flex justify-between text-sm font-mono text-brand-text/90">
+                        <div class="flex flex-col items-center">
+                            <span class="text-brand-muted text-xs">Ángulo (θ)</span>
+                            <span id="data-angle" class="font-bold">0.00°</span>
+                        </div>
+                        <div class="flex flex-col items-center">
+                            <span class="text-brand-muted text-xs">Torque Realizado</span>
+                            <span id="data-torque" class="font-bold text-brand-primary">0.00 N</span>
+                        </div>
+                        <div class="flex flex-col items-center">
+                            <span class="text-brand-muted text-xs">Recompensa Inmediata</span>
+                            <span id="data-reward" class="font-bold">-100</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Explicación y Gráfica -->
+                <div class="lg:col-span-7 flex flex-col gap-4">
+                    
+                    <!-- Panel de Explicación Dinámica -->
+                    <div id="explanation-panel" class="bg-brand-primary/10 border border-brand-primary/20 rounded-xl p-6 transition-colors duration-500">
+                        <h4 id="exp-title" class="text-xl font-bold text-brand-primary mb-3">Escenario: Entrenamiento Exitoso con DDPG</h4>
+                        <div class="space-y-3">
+                            <p id="exp-desc1" class="text-sm text-brand-text leading-relaxed">
+                                <b>Fase 1 (Exploración):</b> El agente añade Ruido de Ornstein-Uhlenbeck a sus acciones deterministas. Esto genera oscilaciones erráticas necesarias para descubrir que aplicar un torque fuerte hacia un lado, y luego hacia el otro, genera impulso.
+                            </p>
+                            <p id="exp-desc2" class="text-sm text-brand-muted leading-relaxed">
+                                <b>Fase 2 (Convergencia):</b> El Replay Buffer se llena. El Crítico aprende los Valores-Q precisos y envía el gradiente al Actor. El Actor ajusta los pesos de su red neuronal y descubre la política óptima: mantener el torque exacto para vencer la gravedad sin pasarse.
+                            </p>
+                        </div>
+                        
+                        <div class="mt-5 pt-5 border-t border-brand-border/50">
+                            <div class="flex justify-between text-xs text-brand-muted mb-2 font-mono">
+                                <span>Llenado de Memoria (Replay Buffer)</span>
+                                <span id="buffer-pct">100%</span>
+                            </div>
+                            <div class="w-full bg-brand-dark rounded-full h-2">
+                                <div id="buffer-bar" class="bg-brand-primary h-2 rounded-full transition-all duration-300" style="width: 100%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Gráfica de Convergencia -->
+                    <div class="bg-brand-dark/50 border border-brand-border rounded-xl p-5 flex-grow">
+                        <div class="flex justify-between items-center mb-2">
+                            <h3 class="text-sm font-bold text-brand-muted uppercase tracking-wider">Recompensa Acumulada vs Episodios</h3>
+                            <span class="text-xs text-brand-muted">Objetivo: Acercarse a 0</span>
+                        </div>
+                        <div class="relative h-40 w-full">
+                            <canvas id="learningChart"></canvas>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- Sección 3: Arquitectura Profunda (Los 4 Pilares) -->
+        <section class="space-y-6">
+            <h2 class="text-3xl font-bold text-center mb-8">Los 4 Pilares de la Arquitectura DDPG</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- El Actor -->
+                <div class="glass-panel p-6 group hover:border-brand-primary/50 transition-all">
+                    <div class="flex items-center gap-4 mb-4">
+                        <div class="w-14 h-14 rounded-2xl bg-brand-primary/10 flex items-center justify-center text-brand-primary group-hover:bg-brand-primary group-hover:text-white transition-all shadow-glow-primary">
+                            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-bold">1. La Red Actor <span class="math-text font-normal text-brand-primary ml-2">μ(s|θ<sup>μ</sup>)</span></h3>
+                            <p class="text-xs text-brand-muted uppercase tracking-wide">El Ejecutor Determinista</p>
+                        </div>
+                    </div>
+                    <p class="text-brand-muted text-sm leading-relaxed mb-4">
+                        Toma el Estado actual del entorno como *input* y devuelve una Acción Específica como *output*. A diferencia de métodos estocásticos que dan probabilidades de acción, el Actor de DDPG entrega directamente un número escalar continuo (ej. Aceleración = 0.85).
+                    </p>
+                    <div class="bg-brand-dark/80 rounded p-3 text-xs font-mono text-brand-primary border border-brand-primary/20">
+                        Objetivo: Maximizar la evaluación del Crítico: ∇<sub>θ<sup>μ</sup></sub> J ≈ ∇<sub>a</sub> Q(s,a) · ∇<sub>θ<sup>μ</sup></sub> μ(s)
+                    </div>
+                </div>
+
+                <!-- El Crítico -->
+                <div class="glass-panel p-6 group hover:border-brand-secondary/50 transition-all">
+                    <div class="flex items-center gap-4 mb-4">
+                        <div class="w-14 h-14 rounded-2xl bg-brand-secondary/10 flex items-center justify-center text-brand-secondary group-hover:bg-brand-secondary group-hover:text-white transition-all shadow-glow-secondary">
+                            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-bold">2. La Red Crítico <span class="math-text font-normal text-brand-secondary ml-2">Q(s, a|θ<sup>Q</sup>)</span></h3>
+                            <p class="text-xs text-brand-muted uppercase tracking-wide">El Evaluador (Función de Valor)</p>
+                        </div>
+                    </div>
+                    <p class="text-brand-muted text-sm leading-relaxed mb-4">
+                        Actúa como el "profesor". Recibe tanto el Estado del entorno como la Acción sugerida por el Actor. Su trabajo es predecir el Valor-Q (la recompensa total futura que se obtendrá si se toma esa acción en ese estado). Si el Actor comete un error, el Crítico arroja un Valor-Q bajo.
+                    </p>
+                    <div class="bg-brand-dark/80 rounded p-3 text-xs font-mono text-brand-secondary border border-brand-secondary/20">
+                        Aprende minimizando el error de Bellman (Loss temporal difference).
+                    </div>
+                </div>
+
+                <!-- Replay Buffer -->
+                <div class="glass-panel p-6 group hover:border-brand-accent/50 transition-all">
+                    <div class="flex items-center gap-4 mb-4">
+                        <div class="w-14 h-14 rounded-2xl bg-brand-accent/10 flex items-center justify-center text-brand-accent group-hover:bg-brand-accent group-hover:text-white transition-all shadow-[0_0_20px_rgba(16,185,129,0.3)]">
+                            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"></path></svg>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-bold">3. Replay Buffer (Memoria)</h3>
+                            <p class="text-xs text-brand-muted uppercase tracking-wide">Rompiendo la Correlación Temporal</p>
+                        </div>
+                    </div>
+                    <p class="text-brand-muted text-sm leading-relaxed">
+                        Si las redes neuronales aprenden de datos secuenciales (ej. frame 1, frame 2, frame 3), sobre-entrenan para esa situación específica y olvidan lo demás. DDPG guarda millones de experiencias pasadas <span class="math-text">(s, a, r, s')</span> en un "banco de memoria" y saca muestras aleatorias (Mini-batches) para entrenar. Esto estabiliza el aprendizaje matemáticamente.
+                    </p>
+                </div>
+
+                <!-- Target Networks -->
+                <div class="glass-panel p-6 group hover:border-brand-warning/50 transition-all">
+                    <div class="flex items-center gap-4 mb-4">
+                        <div class="w-14 h-14 rounded-2xl bg-brand-warning/10 flex items-center justify-center text-brand-warning group-hover:bg-brand-warning group-hover:text-white transition-all shadow-[0_0_20px_rgba(245,158,11,0.3)]">
+                            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-bold">4. Redes Objetivo (Target Nets)</h3>
+                            <p class="text-xs text-brand-muted uppercase tracking-wide">Actualizaciones Suaves (Soft Updates)</p>
+                        </div>
+                    </div>
+                    <p class="text-brand-muted text-sm leading-relaxed mb-3">
+                        DDPG no tiene 2 redes, ¡tiene 4! Tiene copias "congeladas" del Actor y del Crítico llamadas Target Networks. Se usan para calcular las metas a futuro sin que cambien bruscamente en cada paso. Se actualizan muy lentamente usando un hiperparámetro <span class="math-text text-brand-warning font-bold">τ (Tau)</span>.
+                    </p>
+                    <div class="bg-brand-dark/80 rounded p-2 text-xs font-mono text-brand-warning text-center border border-brand-warning/20">
+                        θ_target = τ * θ_local + (1 - τ) * θ_target
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sección 4: Paso a Paso -->
+        <section class="glass-panel p-8">
+            <h2 class="text-2xl font-bold mb-6 text-center border-b border-brand-border pb-4">El Flujo de Entrenamiento (Paso a Paso)</h2>
+            <div class="space-y-4 max-w-4xl mx-auto">
+                
+                <div class="flex items-start gap-4">
+                    <div class="w-8 h-8 rounded-full bg-brand-dark border-2 border-brand-primary flex items-center justify-center text-brand-primary font-bold shrink-0">1</div>
+                    <p class="text-brand-text text-sm pt-1">El <b>Actor</b> observa el estado <span class="math-text">S<sub>t</sub></span> del entorno y predice una acción <span class="math-text">A<sub>t</sub></span>.</p>
+                </div>
+                
+                <div class="flex items-start gap-4">
+                    <div class="w-8 h-8 rounded-full bg-brand-dark border-2 border-brand-accent flex items-center justify-center text-brand-accent font-bold shrink-0">2</div>
+                    <p class="text-brand-text text-sm pt-1">Se le inyecta <b>Ruido de Exploración</b> a la acción (ej. <span class="math-text">A<sub>t</sub> = A<sub>t</sub> + N</span>) para que el agente intente cosas nuevas. El agente ejecuta la acción en el simulador.</p>
+                </div>
+
+                <div class="flex items-start gap-4">
+                    <div class="w-8 h-8 rounded-full bg-brand-dark border-2 border-brand-muted flex items-center justify-center text-brand-muted font-bold shrink-0">3</div>
+                    <p class="text-brand-text text-sm pt-1">El entorno devuelve la <b>Recompensa</b> <span class="math-text">R<sub>t</sub></span> y el <b>Nuevo Estado</b> <span class="math-text">S<sub>t+1</sub></span>. Esta experiencia entera <span class="math-text">(S, A, R, S')</span> se guarda en el <i>Replay Buffer</i>.</p>
+                </div>
+
+                <div class="flex items-start gap-4">
+                    <div class="w-8 h-8 rounded-full bg-brand-dark border-2 border-brand-secondary flex items-center justify-center text-brand-secondary font-bold shrink-0">4</div>
+                    <p class="text-brand-text text-sm pt-1">Se extrae un mini-lote aleatorio del Buffer. El <b>Crítico</b> se entrena minimizando el error entre lo que predijo que iba a pasar y lo que realmente pasó (usando la Target Network para estimar el valor del futuro).</p>
+                </div>
+
+                <div class="flex items-start gap-4">
+                    <div class="w-8 h-8 rounded-full bg-brand-dark border-2 border-brand-primary flex items-center justify-center text-brand-primary font-bold shrink-0">5</div>
+                    <p class="text-brand-text text-sm pt-1">El Crítico calcula el <b>Gradiente de Política</b> (qué dirección deben tomar los parámetros para subir la recompensa) y se lo pasa al <b>Actor</b>, quien actualiza sus pesos neuronales para dar mejores acciones la próxima vez.</p>
+                </div>
+
+                <div class="flex items-start gap-4">
+                    <div class="w-8 h-8 rounded-full bg-brand-dark border-2 border-brand-warning flex items-center justify-center text-brand-warning font-bold shrink-0">6</div>
+                    <p class="text-brand-text text-sm pt-1">Las <b>Target Networks</b> se actualizan ligeramente (Soft Update $\tau = 0.001$) copiando una fracción minúscula de los nuevos pesos aprendidos. El ciclo se repite.</p>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="max-w-7xl mx-auto px-6 mt-16 mb-8 text-center text-brand-muted text-xs border-t border-brand-border pt-8 font-mono">
+        <p>Documentación Analítica Interactiva para Reinforcement Learning Avanzado (Off-Policy, Actor-Critic, Continuous Action Spaces)</p>
+    </footer>
+
+    <script>
+        // --- 1. CONFIGURACIÓN DEL GRÁFICO (Chart.js) ---
+        Chart.defaults.color = '#94A3B8';
+        Chart.defaults.font.family = 'Inter, sans-serif';
+
+        const generateChartData = (type) => {
+            const episodes = Array.from({length: 100}, (_, i) => i);
+            let rewards = [];
+            if (type === 'optimal') {
+                rewards = episodes.map(ep => -1200 + (1200 / (1 + Math.exp(-0.15 * (ep - 40)))) + (Math.random() - 0.5) * 40);
+            } else if (type === 'nonoise') {
+                rewards = episodes.map(ep => -1000 + (Math.random() - 0.5) * 80); // Queda atrapado en mínimo local
+            } else if (type === 'catastrophic') {
+                rewards = episodes.map(ep => {
+                    if (ep < 25) return -1200 + (ep * 35) + (Math.random() * 50); // Sube rápido (LR muy alto)
+                    return -1300 + (Math.random() * 300); // Colapso total por divergencia del Crítico
+                });
+            }
+            return rewards;
+        };
+
+        const ctxChart = document.getElementById('learningChart').getContext('2d');
+        let learningChart = new Chart(ctxChart, {
+            type: 'line',
+            data: {
+                labels: Array.from({length: 100}, (_, i) => i),
+                datasets: [{
+                    label: 'Recompensa',
+                    data: generateChartData('optimal'),
+                    borderColor: '#3B82F6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    borderWidth: 2, pointRadius: 0, fill: true, tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { grid: { color: 'rgba(255,255,255,0.02)' } },
+                    y: { grid: { color: 'rgba(255,255,255,0.05)' }, suggestedMin: -1500, suggestedMax: 0 }
+                },
+                animation: { duration: 800 }
+            }
+        });
+
+        // --- 2. MOTOR DE SIMULACIÓN DEL PÉNDULO (Canvas) ---
+        const canvas = document.getElementById('pendulumCanvas');
+        const ctx = canvas.getContext('2d');
+        const cx = canvas.width / 2;
+        const cy = canvas.height / 2 + 30; // Bajamos el centro un poco
+        const length = 85;
+
+        let currentTest = 'optimal';
+        let angle = Math.PI; // Empieza hacia abajo (PI rad)
+        let angularVelocity = 0;
+        let frame = 0;
+        let activeTorque = 0;
+
+        function updatePhysics() {
+            frame++;
+            
+            // Lógica simulada basada en la política del agente
+            if (currentTest === 'optimal') {
+                // Aprendizaje exitoso: DDPG con ruido -> balanceo -> control PID
+                if (frame < 100) {
+                    activeTorque = (Math.random() - 0.5) * 4; // Exploración fuerte
+                } else if (frame < 250) {
+                    activeTorque = -Math.sin(angle) * 0.9 + (Math.random()-0.5)*0.8; // Construyendo impulso
+                } else {
+                    activeTorque = -Math.sin(angle) * 1.5 - angularVelocity * 0.8; // Política óptima aprendida
+                }
+            } 
+            else if (currentTest === 'nonoise') {
+                // Sin ruido: la política determinista falla en explorar
+                activeTorque = -Math.sin(angle) * 0.4; // Frena, no tiene energía para dar la vuelta
+            } 
+            else if (currentTest === 'catastrophic') {
+                // Colapso: Red Actor se desestabiliza
+                if (frame < 120) {
+                    activeTorque = -Math.sin(angle) * 1.0;
+                } else {
+                    activeTorque = (Math.random() > 0.5 ? 6 : -6); // Acciones extremas por gradientes explotados
+                }
+            }
+
+            // Limitar Torque (simulando los límites de la red neuronal Tanh)
+            activeTorque = Math.max(-2.0, Math.min(2.0, activeTorque));
+
+            // Física del péndulo
+            const gravity = 0.05;
+            let angularAcceleration = (-gravity * Math.sin(angle)) + (activeTorque * 0.04);
+            
+            angularVelocity += angularAcceleration;
+            angularVelocity *= 0.99; // Fricción reducida
+            angle += angularVelocity;
+
+            // Mantener ángulo entre -PI y PI para cálculo visual
+            while (angle > Math.PI) angle -= 2 * Math.PI;
+            while (angle < -Math.PI) angle += 2 * Math.PI;
+
+            // Actualizar panel HUD
+            document.getElementById('data-angle').innerText = `${(angle * 180 / Math.PI).toFixed(1)}°`;
+            document.getElementById('data-torque').innerText = `${(activeTorque).toFixed(2)} N`;
+            
+            // Recompensa simulada: Costo por ángulo lejos de 0, penalización por velocidad y uso extremo de torque
+            let currentReward = -(Math.pow(angle, 2) + 0.1 * Math.pow(angularVelocity, 2) + 0.001 * Math.pow(activeTorque, 2));
+            document.getElementById('data-reward').innerText = `${(currentReward * 100).toFixed(0)}`;
+        }
+
+        function drawPendulum() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Coordenadas
+            const x = cx + length * Math.sin(angle);
+            const y = cy - length * Math.cos(angle);
+
+            // Brazo
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(x, y);
+            ctx.lineWidth = 8;
+            ctx.strokeStyle = '#334155';
+            ctx.lineCap = 'round';
+            ctx.stroke();
+
+            // Motor central
+            ctx.beginPath();
+            ctx.arc(cx, cy, 14, 0, 2 * Math.PI);
+            ctx.fillStyle = '#0F172A';
+            ctx.fill();
+            ctx.strokeStyle = '#38BDF8';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // Engranaje (detalle visual)
+            ctx.beginPath();
+            ctx.arc(cx, cy, 5, 0, 2 * Math.PI);
+            ctx.fillStyle = '#475569';
+            ctx.fill();
+
+            // Masa
+            ctx.beginPath();
+            ctx.arc(x, y, 20, 0, 2 * Math.PI);
+            
+            // Estado visual y color de la masa
+            const badge = document.getElementById('badge-status');
+            if (currentTest === 'optimal') {
+                if(frame < 100) {
+                    ctx.fillStyle = '#3B82F6'; badge.innerText = "ESTADO: RUIDO ALEATORIO"; badge.className = "text-xs font-mono font-bold text-brand-primary bg-brand-primary/20 px-2 py-1 rounded shadow";
+                } else if (frame < 250) {
+                    ctx.fillStyle = '#8B5CF6'; badge.innerText = "ESTADO: ENTRENANDO (CRITIC)"; badge.className = "text-xs font-mono font-bold text-brand-secondary bg-brand-secondary/20 px-2 py-1 rounded shadow";
+                } else {
+                    ctx.fillStyle = (Math.abs(angle) < 0.25) ? '#10B981' : '#3B82F6';
+                    badge.innerText = (Math.abs(angle) < 0.25) ? "ESTADO: EQUILIBRIO ÓPTIMO" : "ESTADO: AJUSTANDO POLÍTICA";
+                    badge.className = (Math.abs(angle) < 0.25) ? "text-xs font-mono font-bold text-brand-accent bg-brand-accent/20 px-2 py-1 rounded shadow" : "text-xs font-mono font-bold text-brand-primary bg-brand-primary/20 px-2 py-1 rounded shadow";
+                }
+            } else if (currentTest === 'nonoise') {
+                ctx.fillStyle = '#64748B'; 
+                badge.innerText = "ESTADO: ESTANCADO (MÍNIMO LOCAL)";
+                badge.className = "text-xs font-mono font-bold text-brand-muted bg-brand-muted/20 px-2 py-1 rounded shadow";
+            } else {
+                ctx.fillStyle = (frame > 120) ? '#EF4444' : '#F59E0B'; 
+                badge.innerText = (frame > 120) ? "ESTADO: FALLO CATASTRÓFICO" : "ESTADO: GRADIENTES INESTABLES";
+                badge.className = (frame > 120) ? "text-xs font-mono font-bold text-brand-alert bg-brand-alert/20 px-2 py-1 rounded shadow" : "text-xs font-mono font-bold text-brand-warning bg-brand-warning/20 px-2 py-1 rounded shadow";
+            }
+            
+            ctx.fill();
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = ctx.fillStyle;
+            ctx.stroke();
+            ctx.shadowBlur = 0; 
+            
+            // Visualizar el Torque (Flecha circular en la base)
+            if(Math.abs(activeTorque) > 0.1) {
+                const torqueScale = Math.abs(activeTorque) / 2.0; // Normalizar a 1
+                ctx.beginPath();
+                ctx.arc(cx, cy, 35, Math.PI/2, Math.PI/2 + (activeTorque * 0.8), activeTorque < 0);
+                ctx.strokeStyle = activeTorque > 0 ? 'rgba(56, 189, 248, 0.7)' : 'rgba(244, 63, 94, 0.7)';
+                ctx.lineWidth = 4 + (torqueScale * 3);
+                ctx.stroke();
+            }
+        }
+
+        function loop() {
+            updatePhysics();
+            drawPendulum();
+            
+            // Actualizar HUD
+            if(currentTest === 'optimal') {
+                let pct = Math.min(100, Math.round((frame / 200) * 100));
+                document.getElementById('buffer-pct').innerText = `${pct}%`;
+                document.getElementById('buffer-bar').style.width = `${pct}%`;
+            }
+
+            requestAnimationFrame(loop);
+        }
+
+        // --- 3. LÓGICA DE INTERFAZ ---
+        function runTest(testType) {
+            currentTest = testType;
+            frame = 0;
+            angle = Math.PI; 
+            angularVelocity = 0;
+
+            const btnOptimal = document.getElementById('btn-optimal');
+            const btnNoNoise = document.getElementById('btn-nonoise');
+            const btnCatastrophic = document.getElementById('btn-catastrophic');
+            const panel = document.getElementById('explanation-panel');
+            const title = document.getElementById('exp-title');
+            const desc1 = document.getElementById('exp-desc1');
+            const desc2 = document.getElementById('exp-desc2');
+            
+            [btnOptimal, btnNoNoise, btnCatastrophic].forEach(b => {
+                b.className = 'px-4 py-2.5 rounded-lg bg-brand-card border border-brand-border text-brand-muted hover:text-white transition-all';
+            });
+
+            if(testType === 'optimal') {
+                btnOptimal.className = 'px-4 py-2.5 rounded-lg bg-brand-primary text-white text-sm font-semibold transition-all shadow-glow-primary border border-brand-primary';
+                panel.className = 'bg-brand-primary/10 border border-brand-primary/30 rounded-xl p-6 transition-colors duration-500';
+                title.className = 'text-xl font-bold text-brand-primary mb-3';
+                title.innerText = 'Escenario 1: Entrenamiento Exitoso DDPG';
+                desc1.innerHTML = '<b>Fase 1 (Exploración):</b> El agente añade Ruido de Ornstein-Uhlenbeck a sus acciones deterministas. Esto genera oscilaciones erráticas necesarias para descubrir cómo generar impulso.';
+                desc2.innerHTML = '<b>Fase 2 (Convergencia):</b> El Replay Buffer se llena. El Crítico aprende los Valores-Q precisos y el Actor ajusta sus pesos para mantener el torque exacto y vencer la gravedad.';
+                
+                learningChart.data.datasets[0].data = generateChartData('optimal');
+                learningChart.data.datasets[0].borderColor = '#3B82F6';
+                learningChart.data.datasets[0].backgroundColor = 'rgba(59, 130, 246, 0.1)';
+            } 
+            else if(testType === 'nonoise') {
+                btnNoNoise.className = 'px-4 py-2.5 rounded-lg bg-brand-muted text-brand-dark text-sm font-semibold transition-all shadow-glow-secondary border border-brand-muted';
+                panel.className = 'bg-brand-muted/10 border border-brand-muted/30 rounded-xl p-6 transition-colors duration-500';
+                title.className = 'text-xl font-bold text-brand-muted mb-3';
+                title.innerText = 'Escenario 2: La Trampa del Determinismo';
+                desc1.innerHTML = '<b>Error de Exploración:</b> Como la red del Actor es 100% determinista $\mu(s)$, si el estado inicial es siempre el mismo (el péndulo hacia abajo), el agente producirá *exactamente* la misma fuerza inadecuada una y otra vez.';
+                desc2.innerHTML = '<b>Resultado:</b> Al no inyectar ruido a la acción, el agente jamás descubre que balancear el péndulo hacia los lados genera energía cinética. Se queda atrapado en un mínimo local para siempre, oscilando tristemente en la parte inferior.';
+                
+                learningChart.data.datasets[0].data = generateChartData('nonoise');
+                learningChart.data.datasets[0].borderColor = '#94A3B8';
+                learningChart.data.datasets[0].backgroundColor = 'rgba(148, 163, 184, 0.1)';
+                
+                document.getElementById('buffer-pct').innerText = `Experiencias Redundantes`;
+                document.getElementById('buffer-bar').style.width = `15%`;
+            }
+            else if(testType === 'catastrophic') {
+                btnCatastrophic.className = 'px-4 py-2.5 rounded-lg bg-brand-alert text-white text-sm font-semibold transition-all shadow-glow-alert border border-brand-alert';
+                panel.className = 'bg-brand-alert/10 border border-brand-alert/30 rounded-xl p-6 transition-colors duration-500';
+                title.className = 'text-xl font-bold text-brand-alert mb-3';
+                title.innerText = 'Escenario 3: Divergencia y Olvido Catastrófico';
+                desc1.innerHTML = '<b>Inestabilidad de Hiperparámetros:</b> DDPG es notoriamente frágil. Si la Tasa de Aprendizaje (Learning Rate) es muy agresiva, o si el parámetro $\\tau$ de las Target Networks se configura muy alto, la red sobre-corrige rápidamente.';
+                desc2.innerHTML = '<b>Resultado:</b> El agente comienza a aprender, pero la Función de Valor (Crítico) sobreestima las recompensas (Overestimation Bias). Los gradientes explotan y la red colapsa, obligando al motor a aplicar torques máximos y erráticos de un lado a otro (Olvido Catastrófico).';
+                
+                learningChart.data.datasets[0].data = generateChartData('catastrophic');
+                learningChart.data.datasets[0].borderColor = '#EF4444';
+                learningChart.data.datasets[0].backgroundColor = 'rgba(239, 68, 68, 0.1)';
+
+                document.getElementById('buffer-pct').innerText = `Política Colapsada`;
+                document.getElementById('buffer-bar').style.width = `100%`;
+                document.getElementById('buffer-bar').className = `bg-brand-alert h-2 rounded-full`;
+            }
+
+            learningChart.update();
+        }
+
+        // Iniciar
+        requestAnimationFrame(loop);
+
+    </script>
+</body>
+</html>

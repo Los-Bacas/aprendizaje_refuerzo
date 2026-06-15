@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PPO: Proximal Policy Optimization - Infografía Interactiva</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0f7ff',
+                            100: '#e0effe',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            900: '#1e3a8a',
+                        },
+                        darkbg: '#0f172a',
+                        cardbg: '#1e293b'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        .code-font {
+            font-family: 'JetBrains Mono', monospace;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen selection:bg-blue-500 selection:text-white">
+
+    <!-- Header Section -->
+    <header class="relative overflow-hidden bg-gradient-to-b from-slate-950 via-slate-900 to-slate-900 py-16 px-6 border-b border-slate-800">
+        <div class="absolute inset-0 bg-[linear-gradient(to_right,#1e293b_1px,transparent_1px),linear-gradient(to_bottom,#1e293b_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] opacity-30"></div>
+        
+        <div class="max-w-6xl mx-auto text-center relative z-10">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/20 mb-4">
+                <svg class="w-3.5 h-3.5 animate-pulse" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                </svg>
+                Aprendizaje por Refuerzo Profundo
+            </span>
+            <h1 class="text-4xl md:text-6xl font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-100 to-blue-400 bg-clip-text text-transparent">
+                Proximal Policy Optimization
+            </h1>
+            <p class="mt-4 text-lg md:text-xl text-slate-400 max-w-2xl mx-auto font-light">
+                Descifrando el algoritmo estrella de OpenAI que hace posibles modelos como ChatGPT y sistemas de robótica avanzada.
+            </p>
+            
+            <div class="mt-8 flex flex-wrap justify-center gap-6 text-sm text-slate-400 border-t border-slate-800/60 pt-6 max-w-xl mx-auto">
+                <div class="flex items-center gap-2">
+                    <svg class="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                    <span>Jean Pierro Tenazoa Torres</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <svg class="w-4 h-4 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1"/></svg>
+                    <span>UANDINA • Int. Artificial</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Grid Container -->
+    <main class="max-w-6xl mx-auto px-4 py-12 space-y-12">
+        
+        <!-- SECTION 1: ¿Qué es PPO y por qué importa? -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+            <div class="md:col-span-2 bg-slate-800/40 border border-slate-800 rounded-2xl p-6 md:p-8 flex flex-col justify-between">
+                <div>
+                    <h2 class="text-2xl font-bold text-white flex items-center gap-2 mb-4">
+                        <span class="p-1.5 rounded-lg bg-blue-500/10 text-blue-400">
+                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+                        </span>
+                        1. El Gran Hito de OpenAI (2017)
+                    </h2>
+                    <p class="text-slate-300 leading-relaxed font-light">
+                        PPO llegó para resolver el talón de Aquiles del Aprendizaje por Refuerzo: la **inestabilidad del entrenamiento**. Los algoritmos anteriores daban pasos de aprendizaje gigantescos que destruían el rendimiento del agente. PPO introduce un freno matemático elegante para asegurar actualizaciones estables y sumamente eficientes.
+                    </p>
+                </div>
+                <div class="grid grid-cols-2 gap-4 mt-6">
+                    <div class="bg-slate-900/50 border border-slate-800/80 p-4 rounded-xl">
+                        <div class="text-3xl font-bold text-blue-400">On-Policy</div>
+                        <div class="text-xs text-slate-400 mt-1">Aprende directamente de las interacciones actuales en tiempo real sin Replay Buffer.</div>
+                    </div>
+                    <div class="bg-slate-900/50 border border-slate-800/80 p-4 rounded-xl">
+                        <div class="text-3xl font-bold text-emerald-400">A-C</div>
+                        <div class="text-xs text-slate-400 mt-1">Estructura Actor-Crítico que separa la toma de decisiones de la evaluación del estado.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card: Por qué es el estándar -->
+            <div class="bg-gradient-to-br from-blue-950/40 to-slate-900 border border-blue-900/30 rounded-2xl p-6 flex flex-col justify-between">
+                <div class="space-y-4">
+                    <div class="w-10 h-10 rounded-xl bg-blue-500/20 flex items-center justify-center text-blue-400">
+                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
+                    </div>
+                    <h3 class="text-xl font-bold text-white">¿Por qué es el Estándar?</h3>
+                    <ul class="space-y-2.5 text-sm text-slate-300 font-light">
+                        <li class="flex gap-2">
+                            <span class="text-emerald-400 font-bold">✓</span> Simplificado vs TRPO (sin segundas derivadas costosas).
+                        </li>
+                        <li class="flex gap-2">
+                            <span class="text-emerald-400 font-bold">✓</span> Equilibrio magistral entre exploración y explotación.
+                        </li>
+                        <li class="flex gap-2">
+                            <span class="text-emerald-400 font-bold">✓</span> Altamente adaptable a entornos discretos y continuos.
+                        </li>
+                    </ul>
+                </div>
+                <div class="mt-6 p-3 bg-slate-950/60 rounded-xl border border-slate-800 text-xs text-center text-slate-400">
+                    <span class="font-bold text-white">Fun fact:</span> PPO es el motor que entrena a ChatGPT mediante RLHF.
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: El Proceso de Decisión de Markov (MDP) -->
+        <section class="bg-slate-800/20 border border-slate-800/80 rounded-2xl p-6 md:p-8">
+            <div class="max-w-3xl mb-8">
+                <h2 class="text-2xl font-bold text-white flex items-center gap-2">
+                    <span class="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-400">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+                    </span>
+                    2. El Modelo Matemático (MDP)
+                </h2>
+                <p class="text-sm md:text-base text-slate-300 mt-2 font-light">
+                    PPO modela el entorno de aprendizaje como un **Proceso de Decisión de Markov (MDP)**. El agente aprende interactuando cíclicamente con este bucle matemático:
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- S -->
+                <div class="bg-slate-900/60 border border-slate-800 p-5 rounded-xl hover:border-indigo-500/40 transition-colors group">
+                    <div class="text-xs font-bold text-indigo-400 uppercase tracking-widest mb-1 group-hover:scale-105 transition-transform inline-block">S • Estado</div>
+                    <h3 class="text-lg font-bold text-white mb-2">Espacio de Estados</h3>
+                    <p class="text-xs text-slate-400 leading-relaxed font-light">
+                        Todo lo que el agente percibe. En <em>CartPole</em>: posición, velocidad, ángulo del palo y velocidad angular $[x, \dot{x}, \theta, \dot{\theta}]$.
+                    </p>
+                </div>
+                <!-- A -->
+                <div class="bg-slate-900/60 border border-slate-800 p-5 rounded-xl hover:border-indigo-500/40 transition-colors group">
+                    <div class="text-xs font-bold text-indigo-400 uppercase tracking-widest mb-1 group-hover:scale-105 transition-transform inline-block">A • Acción</div>
+                    <h3 class="text-lg font-bold text-white mb-2">Espacio de Acciones</h3>
+                    <p class="text-xs text-slate-400 leading-relaxed font-light">
+                        Las acciones disponibles. Puede ser discretas (empujar carro a la izquierda/derecha) o continuas (torques variables en un brazo robótico).
+                    </p>
+                </div>
+                <!-- R -->
+                <div class="bg-slate-900/60 border border-slate-800 p-5 rounded-xl hover:border-indigo-500/40 transition-colors group">
+                    <div class="text-xs font-bold text-indigo-400 uppercase tracking-widest mb-1 group-hover:scale-105 transition-transform inline-block">R • Recompensa</div>
+                    <h3 class="text-lg font-bold text-white mb-2">Función de Recompensa</h3>
+                    <p class="text-xs text-slate-400 leading-relaxed font-light">
+                        La señal del éxito. El agente maximiza la recompensa acumulada descontada a largo plazo $G_t = \sum \gamma^k r_{t+k+1}$ con factor de descuento $\gamma = 0.99$.
+                    </p>
+                </div>
+                <!-- P -->
+                <div class="bg-slate-900/60 border border-slate-800 p-5 rounded-xl hover:border-indigo-500/40 transition-colors group">
+                    <div class="text-xs font-bold text-indigo-400 uppercase tracking-widest mb-1 group-hover:scale-105 transition-transform inline-block">P • Transición</div>
+                    <h3 class="text-lg font-bold text-white mb-2">Modelo de Transición</h3>
+                    <p class="text-xs text-slate-400 leading-relaxed font-light">
+                        La física y reglas del entorno. Determina la probabilidad de llegar a un estado $S_{t+1}$ dado el estado actual y la acción tomada.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: INTERACTIVE SIMULATOR (Convergencia y CartPole) -->
+        <section class="bg-slate-850 border border-slate-800 rounded-3xl p-6 md:p-8 relative overflow-hidden bg-slate-950/40">
+            <div class="absolute top-0 right-0 w-80 h-80 bg-blue-500/5 rounded-full blur-3xl -z-10"></div>
+            
+            <div class="flex flex-col lg:flex-row gap-8 items-center justify-between">
+                <div class="lg:w-1/2 space-y-4">
+                    <span class="px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 uppercase tracking-wider">Simulador Práctico Integrado</span>
+                    <h2 class="text-3xl font-extrabold text-white">Análisis de Convergencia en Tiempo Real</h2>
+                    <p class="text-slate-300 text-sm md:text-base font-light leading-relaxed">
+                        Experimenta el impacto del entrenamiento de PPO con el clásico entorno de control <strong>CartPole-v1</strong>. Utiliza el deslizador para avanzar a través de las fases de entrenamiento y observa cómo mejora la estabilidad del balanceo:
+                    </p>
+                    
+                    <!-- Slider Control -->
+                    <div class="bg-slate-900/80 border border-slate-800 p-5 rounded-2xl space-y-4 shadow-inner mt-4">
+                        <div class="flex justify-between items-center text-sm font-semibold">
+                            <span class="text-slate-400">Episodios de Entrenamiento</span>
+                            <span id="episode-display" class="text-blue-400 text-lg font-bold">Episodio: 1 (Fase 1)</span>
+                        </div>
+                        <input id="episode-slider" type="range" min="0" max="300" value="0" step="10" 
+                               class="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-blue-500 focus:outline-none">
+                        
+                        <div class="grid grid-cols-3 text-xs text-slate-500 text-center font-medium">
+                            <span class="text-left">Exploración<br>(0 - 50)</span>
+                            <span>Aprendizaje<br>(50 - 150)</span>
+                            <span class="text-right">Convergencia<br>(150 - 300+)</span>
+                        </div>
+                    </div>
+
+                    <!-- Metrics -->
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        <div class="bg-slate-900/40 border border-slate-800 p-3 rounded-lg text-center">
+                            <div class="text-xs text-slate-400">Recompensa Promedio</div>
+                            <div id="metric-reward" class="text-lg font-bold text-white">~15.0 pts</div>
+                        </div>
+                        <div class="bg-slate-900/40 border border-slate-800 p-3 rounded-lg text-center">
+                            <div class="text-xs text-slate-400">Entropía de Acción</div>
+                            <div id="metric-entropy" class="text-lg font-bold text-white">Alta (Caótica)</div>
+                        </div>
+                        <div class="bg-slate-900/40 border border-slate-800 p-3 rounded-lg text-center col-span-2 sm:col-span-1">
+                            <div class="text-xs text-slate-400">Estabilidad Angular</div>
+                            <div id="metric-stability" class="text-lg font-bold text-white">Crítica 🚨</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Simulation Canvas Render Box -->
+                <div class="lg:w-1/2 w-full flex flex-col items-center justify-center">
+                    <div class="relative w-full max-w-[440px] aspect-[4/3] bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl flex flex-col justify-between p-4">
+                        <div class="flex justify-between items-center text-xs text-slate-400 border-b border-slate-800/50 pb-2">
+                            <span class="flex items-center gap-1.5 font-semibold">
+                                <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></span>
+                                AGENTE EN VIVO
+                            </span>
+                            <span class="code-font" id="cartpole-coords">x: 0.0, θ: 12.4°</span>
+                        </div>
+                        
+                        <!-- Canvas -->
+                        <div class="flex-grow flex items-center justify-center relative">
+                            <canvas id="cartpole-canvas" width="400" height="200" class="w-full max-w-[400px] h-auto"></canvas>
+                        </div>
+
+                        <div class="text-center text-[11px] text-slate-500 border-t border-slate-800/50 pt-2 font-medium">
+                            Física simulada mediante integración Euler para CartPole-v1
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 4: Exploración vs Explotación / clipping -->
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+            <!-- El Gran Truco: Clip de Pérdida -->
+            <div class="bg-slate-800/40 border border-slate-800 rounded-2xl p-6 md:p-8 flex flex-col justify-between">
+                <div>
+                    <h3 class="text-2xl font-bold text-white flex items-center gap-2 mb-3">
+                        <span class="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400">
+                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12.89 3.094c.13-.077.29-.077.42 0l7.19 4.283c.13.077.21.218.21.368v8.513c0 .15-.08.29-.21.368l-7.19 4.283c-.13.077-.29.077-.42 0l-7.19-4.283C1.08 16.55 1 16.41 1 16.26V7.747c0-.15.08-.29.21-.368l7.19-4.283z"/></svg>
+                        </span>
+                        3. Control de Política: El Clipping
+                    </h3>
+                    <p class="text-sm text-slate-300 font-light leading-relaxed mb-4">
+                        PPO limita las actualizaciones mediante la función de pérdida del Actor. Utiliza una tasa de probabilidades $r_t(\theta)$ para medir qué tanto cambia la política actual respecto a la antigua, y la recorta a un intervalo controlado $[1-\epsilon, 1+\epsilon]$.
+                    </p>
+
+                    <!-- Interactive Loss Chart Visualizer -->
+                    <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl space-y-3">
+                        <div class="flex justify-between items-center text-xs">
+                            <span class="font-semibold text-slate-400">Límites de Clipping ($\epsilon$)</span>
+                            <span id="epsilon-display" class="code-font text-emerald-400 font-bold">ε = 0.20</span>
+                        </div>
+                        <input id="epsilon-slider" type="range" min="0.05" max="0.30" value="0.20" step="0.01"
+                               class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-emerald-500 focus:outline-none">
+                        
+                        <!-- Visual representation of bounds -->
+                        <div class="relative h-12 bg-slate-950/60 rounded border border-slate-800/80 flex items-center justify-between px-2 overflow-hidden">
+                            <div class="absolute top-0 bottom-0 bg-emerald-500/10 border-l border-r border-dashed border-emerald-500/30 transition-all" id="clip-zone-box" style="left: 30%; right: 30%;"></div>
+                            <span class="text-[10px] text-slate-500 relative z-10" id="bound-low">0.80</span>
+                            <span class="text-xs font-semibold text-white relative z-10">Rango Seguro de Aprendizaje</span>
+                            <span class="text-[10px] text-slate-500 relative z-10" id="bound-high">1.20</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-4 text-xs code-font bg-slate-900/60 p-3 rounded-lg border border-slate-800 text-slate-400">
+                    <span class="text-blue-400">L^{CLIP}(θ)</span> = Ê_t[ min(r_t(θ)Â_t, clip(r_t(θ), 1-ε, 1+ε)Â_t) ]
+                </div>
+            </div>
+
+            <!-- Entropy Strategy -->
+            <div class="bg-slate-800/40 border border-slate-800 rounded-2xl p-6 md:p-8 flex flex-col justify-between">
+                <div>
+                    <h3 class="text-2xl font-bold text-white flex items-center gap-2 mb-3">
+                        <span class="p-1.5 rounded-lg bg-orange-500/10 text-orange-400">
+                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
+                        </span>
+                        4. Exploración por Entropía
+                    </h3>
+                    <p class="text-sm text-slate-300 font-light leading-relaxed">
+                        ¿Cómo evita el agente cerrarse de mente y quedarse atrapado en un óptimo local mediocre? PPO agrega un término de **Entropía** $S[\pi]$ a su función de pérdida global:
+                    </p>
+                    <div class="mt-4 p-4 bg-slate-900/60 rounded-xl border border-slate-800 space-y-3">
+                        <p class="text-xs text-slate-400">
+                            La entropía mide el "desorden" o aleatoriedad en las acciones del agente. Cuanto más incierto sea el agente, mayor es la entropía:
+                        </p>
+                        <div class="text-xs code-font text-orange-400 font-semibold text-center py-2 bg-slate-950/60 rounded border border-slate-800/60">
+                            H(π) = - ∑ π(a|s) * log(π(a|s))
+                        </div>
+                        <p class="text-xs text-slate-300 font-light">
+                            Si la política se vuelve determinista demasiado rápido, la pérdida global se penaliza, forzando al agente a seguir experimentando alternativas creativas.
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="mt-4 p-3 bg-orange-500/10 rounded-xl border border-orange-500/20 text-xs text-orange-300">
+                    <strong>Regla de Oro:</strong> Alta Entropía = Exploración Activa. Baja Entropía = Explotación Máxima.
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 5: Aplicaciones Reales e Impacto -->
+        <section class="bg-slate-800/20 border border-slate-800/80 rounded-2xl p-6 md:p-8">
+            <h2 class="text-2xl font-bold text-white text-center mb-8">Aplicaciones en la Industria Real</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-slate-900/60 border border-slate-800 p-5 rounded-xl flex flex-col justify-between">
+                    <div>
+                        <div class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center mb-3 font-bold text-sm">LLM</div>
+                        <h3 class="text-lg font-bold text-white mb-2">Modelos de Lenguaje (RLHF)</h3>
+                        <p class="text-xs text-slate-400 leading-relaxed font-light">
+                            Es la tecnología que alinea las respuestas de ChatGPT con las instrucciones y éticas humanas. PPO entrena la política de salida del modelo para generar respuestas seguras y precisas según el feedback humano.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900/60 border border-slate-800 p-5 rounded-xl flex flex-col justify-between">
+                    <div>
+                        <div class="w-8 h-8 rounded-lg bg-blue-500/15 text-blue-400 flex items-center justify-center mb-3 font-bold text-sm">ROB</div>
+                        <h3 class="text-lg font-bold text-white mb-2">Robótica y Control Motor</h3>
+                        <p class="text-xs text-slate-400 leading-relaxed font-light">
+                            Utilizado ampliamente por firmas líderes para entrenar movimientos ágiles e intuitivos en robots humanoides (por ejemplo, el control dinámico en los prototipos de Boston Dynamics o Tesla Bot).
+                        </p>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900/60 border border-slate-800 p-5 rounded-xl flex flex-col justify-between">
+                    <div>
+                        <div class="w-8 h-8 rounded-lg bg-indigo-500/15 text-indigo-400 flex items-center justify-center mb-3 font-bold text-sm">GMS</div>
+                        <h3 class="text-lg font-bold text-white mb-2">E-Sports & OpenAI Five</h3>
+                        <p class="text-xs text-slate-400 leading-relaxed font-light">
+                            PPO sirvió de base para coordinar el trabajo en equipo del bot OpenAI Five, logrando vencer a equipos de jugadores profesionales en el sumamente complejo videojuego estratégico en tiempo real <em>Dota 2</em>.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-950 py-8 px-6 text-center text-slate-500 border-t border-slate-900 text-sm">
+        <p>© 2026 Inteligencia Artificial • Universidad Andina del Cusco</p>
+        <p class="text-xs mt-1 font-light">Infografía generada con fines educativos basada en el informe de investigación original.</p>
+    </footer>
+
+    <!-- Interactive Simulator JS Script -->
+    <script>
+        const slider = document.getElementById('episode-slider');
+        const episodeDisplay = document.getElementById('episode-display');
+        const metricReward = document.getElementById('metric-reward');
+        const metricEntropy = document.getElementById('metric-entropy');
+        const metricStability = document.getElementById('metric-stability');
+        const cartpoleCoords = document.getElementById('cartpole-coords');
+        const statusDot = document.getElementById('status-dot');
+
+        const canvas = document.getElementById('cartpole-canvas');
+        const ctx = canvas.getContext('2d');
+
+        // Epistate bounds mapping
+        const states = {
+            low: {
+                reward: "~15.4 pts",
+                entropy: "Alta (Caótica)",
+                stability: "Crítica 🚨",
+                color: "bg-red-500"
+            },
+            mid: {
+                reward: "~245.8 pts",
+                entropy: "Moderada (Buscando)",
+                stability: "Aceptable ⚠️",
+                color: "bg-yellow-500"
+            },
+            high: {
+                reward: "500.0 pts (Máximo)",
+                entropy: "Baja (Óptima)",
+                stability: "Estable ✅",
+                color: "bg-emerald-500"
+            }
+        };
+
+        // CartPole Simulation State
+        let cartX = canvas.width / 2;
+        let poleAngle = 0.1; // rads
+        let poleVelocity = 0.0;
+        let cartVelocity = 0.0;
+        let episodeProgress = 0;
+
+        // Interactive Clipping Visualizer
+        const epsilonSlider = document.getElementById('epsilon-slider');
+        const epsilonDisplay = document.getElementById('epsilon-display');
+        const clipZoneBox = document.getElementById('clip-zone-box');
+        const boundLow = document.getElementById('bound-low');
+        const boundHigh = document.getElementById('bound-high');
+
+        function updateClippingUI() {
+            const epsVal = parseFloat(epsilonSlider.value);
+            epsilonDisplay.textContent = `ε = ${epsVal.toFixed(2)}`;
+            
+            // Calculate percentage positions for visual box
+            const center = 50; 
+            const width = epsVal * 100; // scaling to map visual range nicely
+            clipZoneBox.style.left = `${center - width/2}%`;
+            clipZoneBox.style.right = `${center - width/2}%`;
+
+            boundLow.textContent = (1 - epsVal).toFixed(2);
+            boundHigh.textContent = (1 + epsVal).toFixed(2);
+        }
+
+        epsilonSlider.addEventListener('input', updateClippingUI);
+
+        // Simulation update loop logic
+        function resetSimulation() {
+            cartX = canvas.width / 2;
+            const episodeVal = parseInt(slider.value);
+            
+            // Initial angle depending on training phase
+            if (episodeVal < 50) {
+                // Highly chaotic initial offset
+                poleAngle = (Math.random() - 0.5) * 0.8;
+                poleVelocity = (Math.random() - 0.5) * 0.2;
+            } else if (episodeVal < 150) {
+                poleAngle = (Math.random() - 0.5) * 0.4;
+                poleVelocity = (Math.random() - 0.5) * 0.05;
+            } else {
+                poleAngle = (Math.random() - 0.5) * 0.1;
+                poleVelocity = 0.0;
+            }
+            cartVelocity = 0;
+            episodeProgress = 0;
+        }
+
+        slider.addEventListener('input', () => {
+            const val = parseInt(slider.value);
+            let stateKey = 'low';
+            let phase = 'Fase 1 (Exploración)';
+
+            if (val >= 50 && val < 150) {
+                stateKey = 'mid';
+                phase = 'Fase 2 (Aprendizaje)';
+            } else if (val >= 150) {
+                stateKey = 'high';
+                phase = 'Fase 3 (Convergencia)';
+            }
+
+            episodeDisplay.textContent = `Episodio: ${val} (${phase})`;
+            metricReward.textContent = states[stateKey].reward;
+            metricEntropy.textContent = states[stateKey].entropy;
+            metricStability.textContent = states[stateKey].stability;
+            
+            // Update live dot indicator classes
+            statusDot.className = `w-2.5 h-2.5 rounded-full animate-pulse ${states[stateKey].color}`;
+            resetSimulation();
+        });
+
+        // Run animation frame
+        function animate() {
+            const episodeVal = parseInt(slider.value);
+            
+            // Physics rules based on PPO Policy Quality
+            let actionForce = 0;
+
+            if (episodeVal < 50) {
+                // Random actions (unstable)
+                actionForce = (Math.random() - 0.5) * 2.5;
+            } else if (episodeVal < 150) {
+                // Learning but oscillates
+                actionForce = -poleAngle * 12.0 + (Math.random() - 0.5) * 0.8;
+            } else {
+                // Super stable convergent state
+                actionForce = -poleAngle * 18.0 - cartVelocity * 2.0;
+            }
+
+            // Simple physics equations
+            const gravity = 0.15;
+            const length = 80; // pole length
+
+            // Angular acceleration approximation
+            const poleAccel = (gravity * Math.sin(poleAngle) + Math.cos(poleAngle) * actionForce) / (length * 0.6);
+            
+            poleVelocity += poleAccel;
+            poleAngle += poleVelocity;
+            
+            // Cart movement limits
+            cartVelocity += actionForce * 0.1;
+            cartVelocity *= 0.95; // Friction
+            cartX += cartVelocity;
+
+            // Restrict bounds
+            if (cartX < 40 || cartX > canvas.width - 40) {
+                resetSimulation();
+            }
+
+            // Fall Condition
+            if (Math.abs(poleAngle) > 0.8) {
+                // Fall down - Reset after a brief pause
+                if (episodeProgress > 15) {
+                    resetSimulation();
+                }
+            }
+
+            episodeProgress++;
+
+            // Update UI coordinates
+            cartpoleCoords.textContent = `x: ${(cartX - canvas.width/2).toFixed(1)}, θ: ${(poleAngle * 180 / Math.PI).toFixed(1)}°`;
+
+            // Draw cartpole
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Ground Line
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(10, 150);
+            ctx.lineTo(canvas.width - 10, 150);
+            ctx.stroke();
+
+            // Cart
+            ctx.fillStyle = '#3b82f6';
+            ctx.fillRect(cartX - 25, 130, 50, 20);
+
+            // Wheels
+            ctx.fillStyle = '#1e293b';
+            ctx.beginPath();
+            ctx.arc(cartX - 15, 153, 6, 0, Math.PI * 2);
+            ctx.arc(cartX + 15, 153, 6, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Pole
+            const poleEndX = cartX + length * Math.sin(poleAngle);
+            const poleEndY = 130 - length * Math.cos(poleAngle);
+
+            ctx.strokeStyle = '#f43f5e';
+            ctx.lineWidth = 6;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(cartX, 130);
+            ctx.lineTo(poleEndX, poleEndY);
+            ctx.stroke();
+
+            // Pivot joint
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(cartX, 130, 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            requestAnimationFrame(animate);
+        }
+
+        // Initialize UI & Sim on load
+        window.onload = function () {
+            updateClippingUI();
+            resetSimulation();
+            animate();
+        }
+    </script>
+</body>
+</html>
